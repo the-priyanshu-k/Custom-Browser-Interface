@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Nocturne — Custom New Tab",
+  "short_name": "Nocturne",
+  "version": "1.0.0",
+  "description": "A minimal midnight-blue personal OS dashboard for your Chrome New Tab with Working, Gaming, and Chill workspaces, live gaming news, shortcuts, widgets, and wallpaper studio.",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "action": {
+    "default_title": "Nocturne Quick Controls",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "commands": {
+    "cycle-workspace-mode": {
+      "suggested_key": {
+        "default": "Alt+Shift+M",
+        "mac": "Alt+Shift+M"
+      },
+      "description": "Cycle Nocturne workspace mode (Working / Gaming / Chill)"
+    },
+    "open-nocturne-tab": {
+      "suggested_key": {
+        "default": "Alt+Shift+N",
+        "mac": "Alt+Shift+N"
+      },
+      "description": "Open a fresh Nocturne New Tab"
+    }
+  },
+  "permissions": [
+    "storage",
+    "bookmarks",
+    "contextMenus",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://api.open-meteo.com/*",
+    "https://geocoding-api.open-meteo.com/*",
+    "https://nominatim.openstreetmap.org/*",
+    "https://www.google.com/s2/favicons*",
+    "https://feeds.feedburner.com/*",
+    "https://www.pcgamer.com/*",
+    "https://www.gamespot.com/*",
+    "https://www.eurogamer.net/*",
+    "https://www.dexerto.com/*",
+    "https://www.polygon.com/*",
+    "https://news.google.com/*",
+    "https://in.ign.com/*",
+    "https://www.videogameschronicle.com/*",
+    "https://www.gematsu.com/*",
+    "https://automaton-media.com/*",
+    "https://press-start.com.au/*",
+    "https://mobilesyrup.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self';"
+  }
+}
