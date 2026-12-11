@@ -46,7 +46,10 @@ import {
   createDefaultWidgetsByMode,
 } from './widgets';
 
-const STORAGE_KEY = 'nocturne_newtab_state_v4';
+import { getBundledSavedModeVideos } from '../data/bundledVideos';
+
+const STORAGE_KEY = 'nocturne_newtab_state_v5';
+const LEGACY_STORAGE_KEY_V4 = 'nocturne_newtab_state_v4';
 const LEGACY_STORAGE_KEY_V3 = 'nocturne_newtab_state_v3';
 const LEGACY_STORAGE_KEY_V2 = 'nocturne_newtab_state_v2';
 
@@ -192,10 +195,36 @@ export function mergeDashboardState(
   const clipboardHistory: ClipboardEntry[] = sanitizeClipboardHistory(raw.clipboardHistory);
 
   for (const mode of MODE_ORDER) {
-    backgroundsByMode[mode] = {
-      ...DEFAULT_BACKGROUNDS_BY_MODE[mode],
-      ...(rawSettings.backgroundsByMode?.[mode] ?? {}),
-    };
+    const incomingBg = rawSettings.backgroundsByMode?.[mode] as
+      | (Partial<BackgroundSettings> & { mode?: string; presetId?: string; liveSceneId?: string })
+      | undefined;
+    const isLegacyOrInvalidMode =
+      !incomingBg || (incomingBg.mode !== 'video' && incomingBg.mode !== 'custom');
+
+    let mergedBg: BackgroundSettings;
+    if (isLegacyOrInvalidMode) {
+      mergedBg = { ...DEFAULT_BACKGROUNDS_BY_MODE[mode] };
+    } else {
+      mergedBg = {
+        ...DEFAULT_BACKGROUNDS_BY_MODE[mode],
+        ...incomingBg,
+        mode: incomingBg.mode === 'custom' ? 'custom' : 'video',
+      };
+      if (
+        mergedBg.mode === 'custom' &&
+        (!mergedBg.customImageDataUrl && !mergedBg.customImageUrl)
+      ) {
+        mergedBg = { ...DEFAULT_BACKGROUNDS_BY_MODE[mode] };
+      }
+      if (
+        mergedBg.mode === 'video' &&
+        (!mergedBg.customVideoId && !mergedBg.customVideoUrl)
+      ) {
+        mergedBg = { ...DEFAULT_BACKGROUNDS_BY_MODE[mode] };
+      }
+    }
+
+    backgroundsByMode[mode] = mergedBg;
     shortcutsByMode[mode] = Array.isArray(raw.shortcutsByMode?.[mode])
       ? sortShortcutsWithPins(pruneRemovedDefaultShortcuts(raw.shortcutsByMode![mode]))
       : [...DEFAULT_SHORTCUTS_BY_MODE[mode]];
@@ -213,7 +242,13 @@ export function mergeDashboardState(
   for (const mode of MODE_ORDER) {
     const saved = savedModeVideos[mode];
     const bg = backgroundsByMode[mode];
-    if (saved && hasSavedModeMedia(saved) && (bg.mode === 'live' || bg.mode === 'preset')) {
+    if (
+      saved &&
+      hasSavedModeMedia(saved) &&
+      bg.mode === 'video' &&
+      !bg.customVideoId &&
+      !bg.customVideoUrl
+    ) {
       backgroundsByMode[mode] = {
         ...bg,
         ...buildBackgroundPatchFromSavedModeMedia(saved),
@@ -366,27 +401,20 @@ export function mergeDashboardState(
   };
 }
 
-function migrateLegacyToV4(
+function migrateLegacyToV5(
   rawLegacy: Partial<StoredDashboardState>,
 ): Partial<StoredDashboardState> {
-  const migratedBackgrounds = {} as Record<WorkspaceMode, BackgroundSettings>;
-  for (const mode of MODE_ORDER) {
-    const prevBg = rawLegacy.settings?.backgroundsByMode?.[mode];
-    if (prevBg && (prevBg.mode === 'custom' || prevBg.mode === 'video')) {
-      migratedBackgrounds[mode] = prevBg;
-    } else if (mode === 'working' && prevBg && prevBg.mode === 'preset') {
-      migratedBackgrounds[mode] = { ...DEFAULT_BACKGROUNDS_BY_MODE.working };
-    } else if (mode === 'working' && prevBg) {
-      migratedBackgrounds[mode] = prevBg;
-    } else {
-      migratedBackgrounds[mode] = { ...DEFAULT_BACKGROUNDS_BY_MODE[mode] };
-    }
-  }
   return {
     ...rawLegacy,
     settings: {
       ...(rawLegacy.settings ?? DEFAULT_SETTINGS),
-      backgroundsByMode: migratedBackgrounds,
+      clockStyle: 'classic-minimal',
+      savedModeVideos: getBundledSavedModeVideos(),
+      backgroundsByMode: {
+        working: { ...DEFAULT_BACKGROUNDS_BY_MODE.working },
+        gaming: { ...DEFAULT_BACKGROUNDS_BY_MODE.gaming },
+        chill: { ...DEFAULT_BACKGROUNDS_BY_MODE.chill },
+      },
     },
   };
 }
@@ -397,21 +425,22 @@ export async function loadDashboardState(): Promise<StoredDashboardState> {
     return new Promise((resolve) => {
       try {
         chromeGlobal.storage!.local!.get(
-          [STORAGE_KEY, LEGACY_STORAGE_KEY_V3, LEGACY_STORAGE_KEY_V2],
+          [STORAGE_KEY, LEGACY_STORAGE_KEY_V4, LEGACY_STORAGE_KEY_V3, LEGACY_STORAGE_KEY_V2],
           (result) => {
             if (chromeGlobal.runtime?.lastError) {
               resolve(mergeDashboardState(null));
               return;
             }
-            const rawV4 = result?.[STORAGE_KEY] as Partial<StoredDashboardState> | undefined;
-            if (rawV4) {
-              resolve(mergeDashboardState(rawV4));
+            const rawV5 = result?.[STORAGE_KEY] as Partial<StoredDashboardState> | undefined;
+            if (rawV5) {
+              resolve(mergeDashboardState(rawV5));
               return;
             }
-            const rawLegacy = (result?.[LEGACY_STORAGE_KEY_V3] ??
+            const rawLegacy = (result?.[LEGACY_STORAGE_KEY_V4] ??
+              result?.[LEGACY_STORAGE_KEY_V3] ??
               result?.[LEGACY_STORAGE_KEY_V2]) as Partial<StoredDashboardState> | undefined;
             if (rawLegacy) {
-              resolve(mergeDashboardState(migrateLegacyToV4(rawLegacy)));
+              resolve(mergeDashboardState(migrateLegacyToV5(rawLegacy)));
               return;
             }
             resolve(mergeDashboardState(null));
@@ -431,11 +460,12 @@ export async function loadDashboardState(): Promise<StoredDashboardState> {
         return mergeDashboardState(parsed);
       }
       const legacySerialized =
+        window.localStorage.getItem(LEGACY_STORAGE_KEY_V4) ??
         window.localStorage.getItem(LEGACY_STORAGE_KEY_V3) ??
         window.localStorage.getItem(LEGACY_STORAGE_KEY_V2);
       if (legacySerialized) {
         const parsedLegacy = JSON.parse(legacySerialized) as Partial<StoredDashboardState>;
-        return mergeDashboardState(migrateLegacyToV4(parsedLegacy));
+        return mergeDashboardState(migrateLegacyToV5(parsedLegacy));
       }
     } catch {
       return mergeDashboardState(null);

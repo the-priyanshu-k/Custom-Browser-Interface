@@ -242,7 +242,7 @@ export const CURATED_QUOTES: readonly QuoteEntry[] = [
   },
   {
     text: 'Quiet the noise so the signal can breathe.',
-    author: 'Nocturne',
+    author: 'Mochi',
   },
 ];
 

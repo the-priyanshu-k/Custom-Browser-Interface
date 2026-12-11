@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
+import { BUNDLED_MODE_VIDEOS } from '../data/bundledVideos';
 import { MODE_ORDER, MODE_THEMES } from '../data/defaults';
 import { ModeLogoIcon } from './ModeLogoIcon';
 import { ClockSettingsView, ModeThemeColorView, SettingsHomeView } from './WidgetsSettingsTab';
@@ -95,10 +96,9 @@ function ToggleRow({ id, label, description, checked, onChange }: ToggleRowProps
 
 interface ModeVideoWallpaperCardProps {
   modeId: WorkspaceMode;
-  video: SavedModeVideo | null;
+  video: SavedModeVideo;
   selected: boolean;
   onSelect: () => void;
-  onUploadForSlot: () => void;
 }
 
 function ModeVideoWallpaperCard({
@@ -106,16 +106,14 @@ function ModeVideoWallpaperCard({
   video,
   selected,
   onSelect,
-  onUploadForSlot,
 }: ModeVideoWallpaperCardProps) {
   const meta = MODE_THEMES[modeId];
-  const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const fallbackBundled = BUNDLED_MODE_VIDEOS[modeId];
+  const [previewSrc, setPreviewSrc] = useState<string | null>(() =>
+    video.customVideoId ? null : (video.customVideoUrl ?? fallbackBundled.url),
+  );
 
   useEffect(() => {
-    if (!video) {
-      setPreviewSrc(null);
-      return;
-    }
     let cancelled = false;
     let objectUrl: string | null = null;
 
@@ -127,14 +125,16 @@ function ModeVideoWallpaperCard({
             objectUrl = URL.createObjectURL(blob);
             setPreviewSrc(objectUrl);
           } else {
-            setPreviewSrc(video.customVideoUrl ?? null);
+            setPreviewSrc(video.customVideoUrl ?? fallbackBundled.url);
           }
         })
         .catch(() => {
-          if (!cancelled) setPreviewSrc(video.customVideoUrl ?? null);
+          if (!cancelled) setPreviewSrc(video.customVideoUrl ?? fallbackBundled.url);
         });
     } else if (video.customVideoUrl) {
       setPreviewSrc(video.customVideoUrl);
+    } else if (!video.customImageDataUrl && !video.customImageUrl) {
+      setPreviewSrc(fallbackBundled.url);
     } else {
       setPreviewSrc(null);
     }
@@ -143,18 +143,24 @@ function ModeVideoWallpaperCard({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [video?.customVideoId, video?.customVideoUrl]);
+  }, [
+    video.customVideoId,
+    video.customVideoUrl,
+    video.customImageDataUrl,
+    video.customImageUrl,
+    fallbackBundled.url,
+  ]);
 
-  const isVideoEntry = Boolean(video && (video.customVideoId || video.customVideoUrl));
+  const isVideoEntry = Boolean(
+    video.customVideoId || video.customVideoUrl || (!video.customImageDataUrl && !video.customImageUrl),
+  );
   const imagePreviewSrc = !isVideoEntry
-    ? (video?.customImageDataUrl ?? video?.customImageUrl ?? null)
+    ? (video.customImageDataUrl ?? video.customImageUrl ?? null)
     : null;
-  const hasMedia = hasSavedModeMedia(video);
-  const subtitle = hasMedia
-    ? (video?.customVideoName ??
-      video?.customImageName ??
-      (isVideoEntry ? 'Default video wallpaper' : 'Default image wallpaper'))
-    : 'Upload video or image to set default';
+  const subtitle =
+    video.customVideoName ??
+    video.customImageName ??
+    fallbackBundled.name;
 
   return (
     <div
@@ -167,7 +173,7 @@ function ModeVideoWallpaperCard({
     >
       <button
         type="button"
-        onClick={hasMedia ? onSelect : onUploadForSlot}
+        onClick={onSelect}
         className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-lg"
       >
         <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-neutral-800 bg-[#0a0a0a]">
@@ -186,11 +192,7 @@ function ModeVideoWallpaperCard({
               alt=""
               className="h-full w-full object-cover"
             />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#1c1c1c] text-neutral-300">
-              <ModeLogoIcon mode={modeId} className="h-4 w-4" />
-            </div>
-          )}
+          ) : null}
         </div>
 
         <div className="min-w-0 flex-1">
@@ -205,26 +207,18 @@ function ModeVideoWallpaperCard({
       <div className="flex shrink-0 items-center gap-1.5 pr-0.5">
         {selected ? (
           <span
-            title="Locked default active"
+            title="Default mode wallpaper active"
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-black"
           >
             <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
           </span>
-        ) : hasMedia ? (
+        ) : (
           <span
-            title="Locked default — click to restore"
+            title="Default mode wallpaper — click to restore"
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-neutral-700 bg-[#181818] text-neutral-400"
           >
             <Lock className="h-2.5 w-2.5" aria-hidden="true" />
           </span>
-        ) : (
-          <button
-            type="button"
-            onClick={onUploadForSlot}
-            className="rounded-md border border-neutral-700 bg-[#1f1f1f] px-2 py-0.5 text-[10px] font-bold text-neutral-200 hover:border-white hover:text-white"
-          >
-            Upload
-          </button>
         )}
       </div>
     </div>
@@ -249,12 +243,14 @@ export function SettingsDrawer({
   const activeBackground = settings.backgroundsByMode[activeMode];
   const theme = MODE_THEMES[activeMode];
 
+  const getExternalUrlValue = (bg: BackgroundSettings): string => {
+    const candidate = bg.customVideoUrl ?? bg.customImageUrl ?? '';
+    return /^https?:\/\//i.test(candidate) ? candidate : '';
+  };
+
   const [activeView, setActiveView] = useState<SettingsView>(initialView);
-  const [customUrlInput, setCustomUrlInput] = useState(
-    activeBackground.customVideoUrl ?? activeBackground.customImageUrl ?? '',
-  );
+  const [customUrlInput, setCustomUrlInput] = useState(() => getExternalUrlValue(activeBackground));
   const [videoUploading, setVideoUploading] = useState(false);
-  const [uploadTargetMode, setUploadTargetMode] = useState<WorkspaceMode | null>(null);
   const [bgError, setBgError] = useState<string | null>(null);
   const [confirmResetAll, setConfirmResetAll] = useState(false);
 
@@ -268,7 +264,7 @@ export function SettingsDrawer({
   }, [open, initialView]);
 
   useEffect(() => {
-    setCustomUrlInput(activeBackground.customVideoUrl ?? activeBackground.customImageUrl ?? '');
+    setCustomUrlInput(getExternalUrlValue(activeBackground));
     setBgError(null);
   }, [activeMode, activeBackground.customImageUrl, activeBackground.customVideoUrl]);
 
@@ -346,27 +342,16 @@ export function SettingsDrawer({
     }
   };
 
-  const getModeVideoEntry = (modeId: WorkspaceMode): SavedModeVideo | null => {
+  const getModeVideoEntry = (modeId: WorkspaceMode): SavedModeVideo => {
     const saved = settings.savedModeVideos[modeId];
     if (saved && hasSavedModeMedia(saved)) {
       return saved;
     }
-    const modeBg = settings.backgroundsByMode[modeId];
-    if (modeBg.mode === 'video' && (modeBg.customVideoId || modeBg.customVideoUrl)) {
-      return {
-        customVideoId: modeBg.customVideoId,
-        customVideoUrl: modeBg.customVideoUrl,
-        customVideoName: modeBg.customVideoName,
-      };
-    }
-    if (modeBg.mode === 'custom' && (modeBg.customImageDataUrl || modeBg.customImageUrl)) {
-      return {
-        customImageDataUrl: modeBg.customImageDataUrl,
-        customImageUrl: modeBg.customImageUrl,
-        customImageName: modeBg.customImageUrl ? undefined : `${MODE_THEMES[modeId].label} wallpaper`,
-      };
-    }
-    return null;
+    const bundled = BUNDLED_MODE_VIDEOS[modeId];
+    return {
+      customVideoUrl: bundled.url,
+      customVideoName: bundled.name,
+    };
   };
 
   const isVideoIdProtectedOrInUse = (
@@ -386,50 +371,11 @@ export function SettingsDrawer({
 
   const handleVideoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    const explicitSlotMode = uploadTargetMode;
-    setUploadTargetMode(null);
     if (!file) return;
     setBgError(null);
 
-    const targetMode = explicitSlotMode ?? activeMode;
+    const targetMode = activeMode;
     const isTargetDefaultLocked = hasSavedModeMedia(settings.savedModeVideos[targetMode]);
-
-    // Allow initial write-once image upload only when target mode has no locked default yet
-    if (file.type.startsWith('image/') && explicitSlotMode !== null && !isTargetDefaultLocked) {
-      try {
-        const dataUrl = await compressImageFileToDataUrl(file, 1920, 0.82);
-        onUpdateSettings((prev) => {
-          if (hasSavedModeMedia(prev.savedModeVideos[explicitSlotMode])) return prev;
-          return {
-            ...prev,
-            savedModeVideos: {
-              ...prev.savedModeVideos,
-              [explicitSlotMode]: {
-                customImageDataUrl: dataUrl,
-                customImageName: file.name,
-              },
-            },
-            backgroundsByMode: {
-              ...prev.backgroundsByMode,
-              [explicitSlotMode]: {
-                ...prev.backgroundsByMode[explicitSlotMode],
-                mode: 'custom',
-                customImageDataUrl: dataUrl,
-                customImageUrl: undefined,
-                customVideoId: undefined,
-                customVideoUrl: undefined,
-                customVideoName: undefined,
-              },
-            },
-          };
-        });
-      } catch (err) {
-        setBgError(err instanceof Error ? err.message : 'Unable to save image background.');
-      } finally {
-        event.target.value = '';
-      }
-      return;
-    }
 
     if (!isSupportedVideoFile(file)) {
       setBgError('Please select a valid video (MP4, WebM, MOV, or OGG).');
@@ -798,7 +744,7 @@ export function SettingsDrawer({
                 <span className="text-[11px] text-neutral-400">Saved per mode</span>
               </div>
 
-              {/* Mode Custom Video Wallpapers (Only the 3 Mode Wallpapers) */}
+              {/* Default Mode Video Wallpapers */}
               <p className="mt-3 text-[11px] font-bold text-neutral-400">Mode wallpapers</p>
               <div className="mt-2 grid grid-cols-1 gap-2" data-testid="mode-wallpapers-list">
                 {MODE_ORDER.map((modeId) => {
@@ -812,12 +758,7 @@ export function SettingsDrawer({
                       video={mediaEntry}
                       selected={isSelected}
                       onSelect={() => {
-                        if (!mediaEntry) return;
                         onUpdateActiveBackground(buildBackgroundPatchFromSavedModeMedia(mediaEntry));
-                      }}
-                      onUploadForSlot={() => {
-                        setUploadTargetMode(modeId);
-                        videoInputRef.current?.click();
                       }}
                     />
                   );

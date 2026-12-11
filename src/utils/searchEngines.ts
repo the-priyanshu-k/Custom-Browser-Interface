@@ -25,8 +25,8 @@ export const SHADOW_MODE_ENGINE: SearchEngineOption = {
   id: SHADOW_MODE_ENGINE_ID,
   name: 'Shadow Mode',
   subtitle: 'Incognito · No history',
-  searchUrlTemplate: 'https://duckduckgo.com/?q={query}',
-  homepageUrl: 'https://duckduckgo.com',
+  searchUrlTemplate: 'https://www.google.com/search?q={query}',
+  homepageUrl: 'https://www.google.com',
   accentHex: '#a1a1aa',
   isShadow: true,
 };

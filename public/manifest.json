@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Nocturne — Custom New Tab",
-  "short_name": "Nocturne",
+  "name": "Mochi-Custom Browser Interface",
+  "short_name": "Mochi",
   "version": "1.0.0",
-  "description": "A minimal midnight-blue personal OS dashboard for your Chrome New Tab with Working, Gaming, and Chill workspaces, live gaming news, shortcuts, widgets, and wallpaper studio.",
+  "description": "A minimal midnight-blue personal OS dashboard for your Chrome New Tab with Working, Gaming, and Chill workspaces, live gaming news, shortcuts, widgets, and video wallpaper studio.",
   "incognito": "split",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
   "action": {
-    "default_title": "Nocturne Quick Controls",
+    "default_title": "Mochi-Custom Browser Interface",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
@@ -28,14 +28,14 @@
         "default": "Alt+Shift+M",
         "mac": "Alt+Shift+M"
       },
-      "description": "Cycle Nocturne workspace mode (Working / Gaming / Chill)"
+      "description": "Cycle Mochi workspace mode (Working / Gaming / Chill)"
     },
-    "open-nocturne-tab": {
+    "open-mochi-tab": {
       "suggested_key": {
         "default": "Alt+Shift+N",
         "mac": "Alt+Shift+N"
       },
-      "description": "Open a fresh Nocturne New Tab"
+      "description": "Open a fresh Mochi New Tab"
     }
   },
   "permissions": [

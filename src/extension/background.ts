@@ -204,7 +204,7 @@ function registerContextMenus(): void {
     chromeApi.contextMenus?.create?.(
       {
         id: MENU_SAVE_CLIPBOARD,
-        title: 'Save selection to Nocturne Clipboard',
+        title: 'Save selection to Mochi Clipboard',
         contexts: ['selection'],
       },
       () => void chromeApi.runtime?.lastError,
@@ -212,7 +212,7 @@ function registerContextMenus(): void {
     chromeApi.contextMenus?.create?.(
       {
         id: MENU_SAVE_SHORTCUT,
-        title: 'Add page to Nocturne Shortcuts',
+        title: 'Add page to Mochi Shortcuts',
         contexts: ['page'],
       },
       () => void chromeApi.runtime?.lastError,
@@ -273,7 +273,7 @@ chromeApi?.contextMenus?.onClicked?.addListener((info, tab) => {
 chromeApi?.commands?.onCommand?.addListener((command) => {
   if (command === 'cycle-workspace-mode') {
     void switchWorkspaceModeInStorage().catch(() => {});
-  } else if (command === 'open-nocturne-tab') {
+  } else if (command === 'open-mochi-tab' || command === 'open-nocturne-tab') {
     chromeApi.tabs?.create?.({ url: 'chrome://newtab', active: true }, () => {
       void chromeApi.runtime?.lastError;
     });

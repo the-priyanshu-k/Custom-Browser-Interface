@@ -3,6 +3,8 @@ import { isLikelyUrl, normalizeUrl } from './search';
 
 export const REMOVED_DEFAULT_SHORTCUT_IDS = new Set([
   'work-image-to-3d',
+  'work-ai-ppt',
+  'work-i-am-neo',
   'game-deadshot',
   'game-online-games',
   'game-mod',

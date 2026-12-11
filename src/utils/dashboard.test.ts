@@ -20,12 +20,6 @@ import {
   validateShortcutInput,
 } from './shortcuts';
 import { formatTemperature, isWeatherCacheFresh, mapWmoWeatherCode } from './weather';
-import {
-  computeWindGust,
-  generateEveningTree,
-  LIVE_SCENES,
-  resolveLiveSceneId,
-} from './liveScenes';
 import { isSupportedVideoFile, isVideoUrl } from './videoStorage';
 
 test('clock formats 12-hour time, AM/PM, date, and dynamic greetings accurately', () => {
@@ -193,26 +187,32 @@ test('weather formatting, WMO condition mapping, and cache freshness checks work
   );
 });
 
-test('live background scenes resolve per mode and evening tree wind physics vary organically', () => {
-  assert.equal(LIVE_SCENES.length, 3);
-  assert.equal(resolveLiveSceneId({}, 'working'), 'evening-tree');
-  assert.equal(resolveLiveSceneId({}, 'gaming'), 'gaming-arena');
-  assert.equal(resolveLiveSceneId({}, 'chill'), 'chill-lofi');
-  assert.equal(resolveLiveSceneId({ liveSceneId: 'chill-lofi' }, 'working'), 'chill-lofi');
+test('bundled default mode video wallpapers exist on disk and old background files are removed', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { BUNDLED_MODE_VIDEOS, getBundledSavedModeVideos } = await import('../data/bundledVideos');
+  const { DEFAULT_BACKGROUNDS_BY_MODE, DEFAULT_SETTINGS } = await import('../data/defaults');
 
-  const windA = computeWindGust(0.5);
-  const windB = computeWindGust(3.2);
-  assert.notEqual(windA.force, windB.force);
-  assert.ok(windA.gustIntensity >= 0 && windA.gustIntensity <= 1);
-  assert.ok(windB.gustIntensity >= 0 && windB.gustIntensity <= 1);
+  assert.equal(DEFAULT_SETTINGS.clockStyle, 'classic-minimal');
+  assert.equal(BUNDLED_MODE_VIDEOS.working.url, './backgrounds/working.mp4');
+  assert.equal(BUNDLED_MODE_VIDEOS.gaming.url, './backgrounds/gaming.mp4');
+  assert.equal(BUNDLED_MODE_VIDEOS.chill.url, './backgrounds/chill.mp4');
 
-  const treeA = generateEveningTree(4207);
-  const treeB = generateEveningTree(4207);
-  assert.equal(treeA.length, treeB.length);
-  assert.ok(treeA.length > 35, 'Tree should contain multi-level branches and canopy clusters');
-  assert.equal(treeA[0].parentId, null);
-  assert.ok(treeA.some((node) => node.hasCanopy && node.canopyLayer === 2));
-  assert.ok(treeA[treeA.length - 1].flexibility > treeA[0].flexibility);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'public/backgrounds/working.mp4')), true);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'public/backgrounds/gaming.mp4')), true);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'public/backgrounds/chill.mp4')), true);
+
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/LiveBackgroundCanvas.tsx')), false);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/utils/liveScenes.ts')), false);
+
+  const savedDefaults = getBundledSavedModeVideos();
+  assert.equal(savedDefaults.working.customVideoUrl, './backgrounds/working.mp4');
+  assert.equal(savedDefaults.gaming.customVideoUrl, './backgrounds/gaming.mp4');
+  assert.equal(savedDefaults.chill.customVideoUrl, './backgrounds/chill.mp4');
+
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.working.mode, 'video');
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.gaming.mode, 'video');
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.chill.mode, 'video');
 });
 
 test('video background helpers detect supported video URLs and video files cleanly', () => {
@@ -477,7 +477,6 @@ test('interface layout customization clamps offsets, scales, and widget widths a
   const promoted = resolveSavedModeVideos({
     working: {
       mode: 'video',
-      presetId: 'midnight-skyline',
       customVideoId: 'video-working-1',
       customVideoName: 'focus-loop.mp4',
       brightness: 100,
@@ -486,7 +485,6 @@ test('interface layout customization clamps offsets, scales, and widget widths a
     },
     gaming: {
       mode: 'video',
-      presetId: 'aurora-peaks',
       customVideoId: 'video-gaming-2',
       customVideoName: 'racing-cockpit.mp4',
       brightness: 100,
@@ -495,7 +493,6 @@ test('interface layout customization clamps offsets, scales, and widget widths a
     },
     chill: {
       mode: 'video',
-      presetId: 'lunar-horizon',
       customVideoId: 'video-chill-3',
       customVideoName: 'rain-lofi.mp4',
       brightness: 100,
@@ -512,7 +509,6 @@ test('interface layout customization clamps offsets, scales, and widget widths a
     isTemporaryUploadedBackground(
       {
         mode: 'video',
-        presetId: 'midnight-skyline',
         customVideoId: 'video-working-1',
         brightness: 100,
         blur: 0,
@@ -528,7 +524,6 @@ test('interface layout customization clamps offsets, scales, and widget widths a
     isTemporaryUploadedBackground(
       {
         mode: 'video',
-        presetId: 'midnight-skyline',
         customVideoId: 'temp-video-working-99',
         brightness: 100,
         blur: 0,
@@ -566,7 +561,6 @@ test('interface layout customization clamps offsets, scales, and widget widths a
     {
       working: {
         mode: 'video',
-        presetId: 'midnight-skyline',
         customVideoId: 'video-working-erased',
         brightness: 100,
         blur: 0,
@@ -574,15 +568,14 @@ test('interface layout customization clamps offsets, scales, and widget widths a
       },
       gaming: {
         mode: 'video',
-        presetId: 'aurora-peaks',
         customVideoId: 'video-gaming-200',
         brightness: 100,
         blur: 0,
         overlayOpacity: 24,
       },
       chill: {
-        mode: 'live',
-        presetId: 'lunar-horizon',
+        mode: 'video',
+        customVideoUrl: './backgrounds/chill.mp4',
         brightness: 100,
         blur: 0,
         overlayOpacity: 24,
@@ -594,15 +587,14 @@ test('interface layout customization clamps offsets, scales, and widget widths a
   // Custom uploaded image on Chill mode also auto-promotes into protected default savedModeVideos
   const promotedWithImage = resolveSavedModeVideos({
     working: {
-      mode: 'live',
-      presetId: 'midnight-skyline',
+      mode: 'video',
+      customVideoUrl: './backgrounds/working.mp4',
       brightness: 100,
       blur: 0,
       overlayOpacity: 24,
     },
     gaming: {
       mode: 'video',
-      presetId: 'aurora-peaks',
       customVideoId: 'video-gaming-2',
       brightness: 100,
       blur: 0,
@@ -610,7 +602,6 @@ test('interface layout customization clamps offsets, scales, and widget widths a
     },
     chill: {
       mode: 'custom',
-      presetId: 'lunar-horizon',
       customImageDataUrl: 'data:image/jpeg;base64,chill-img',
       brightness: 100,
       blur: 0,
@@ -622,7 +613,6 @@ test('interface layout customization clamps offsets, scales, and widget widths a
     isTemporaryUploadedBackground(
       {
         mode: 'custom',
-        presetId: 'lunar-horizon',
         customImageDataUrl: 'data:image/jpeg;base64,chill-img',
         brightness: 100,
         blur: 0,
@@ -638,6 +628,53 @@ test('interface layout customization clamps offsets, scales, and widget widths a
 
   const { isProtectedDefaultVideoId } = await import('./videoStorage');
   assert.equal(isProtectedDefaultVideoId('video-working-1', promoted), true);
+
+  // Verify old static wallpaper images are deleted from codebase and all 3 modes default to their bundled MP4 videos
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const imagesDir = path.resolve(process.cwd(), 'src/assets/images');
+  const remainingImages = fs.existsSync(imagesDir) ? fs.readdirSync(imagesDir) : [];
+  assert.equal(remainingImages.length, 0);
+
+  const { DEFAULT_BACKGROUNDS_BY_MODE } = await import('../data/defaults');
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.working.mode, 'video');
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.working.customVideoUrl, './backgrounds/working.mp4');
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.gaming.mode, 'video');
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.gaming.customVideoUrl, './backgrounds/gaming.mp4');
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.chill.mode, 'video');
+  assert.equal(DEFAULT_BACKGROUNDS_BY_MODE.chill.customVideoUrl, './backgrounds/chill.mp4');
+
+  // Verify legacy stored preset/live backgrounds migrate cleanly to the 3 default mode videos
+  const { mergeDashboardState } = await import('./storage');
+  const migrated = mergeDashboardState({
+    settings: {
+      backgroundsByMode: {
+        working: { mode: 'preset' as unknown as 'video', brightness: 92, blur: 0, overlayOpacity: 24 },
+        gaming: { mode: 'live' as unknown as 'video', brightness: 92, blur: 0, overlayOpacity: 24 },
+        chill: { mode: 'live' as unknown as 'video', brightness: 92, blur: 0, overlayOpacity: 24 },
+      },
+    } as never,
+  });
+  assert.equal(migrated.settings.backgroundsByMode.working.mode, 'video');
+  assert.equal(migrated.settings.backgroundsByMode.working.customVideoUrl, './backgrounds/working.mp4');
+  assert.equal(migrated.settings.backgroundsByMode.gaming.mode, 'video');
+  assert.equal(migrated.settings.backgroundsByMode.gaming.customVideoUrl, './backgrounds/gaming.mp4');
+  assert.equal(migrated.settings.backgroundsByMode.chill.mode, 'video');
+  assert.equal(migrated.settings.backgroundsByMode.chill.customVideoUrl, './backgrounds/chill.mp4');
+
+  // Verify bundled mode video map resolver maps working/gaming/chill video files cleanly
+  const { resolveBundledModeVideosFromMap } = await import('../data/bundledVideos');
+  const bundled = resolveBundledModeVideosFromMap({
+    '../assets/backgrounds/working.mp4': './assets/working-abc.mp4',
+    '../assets/backgrounds/gaming.webm': './assets/gaming-def.webm',
+    '../assets/backgrounds/chill.mov': './assets/chill-ghi.mov',
+    '../assets/backgrounds/ignore.txt': 'ignored',
+  });
+  assert.deepEqual(bundled, {
+    working: { url: './assets/working-abc.mp4', name: 'working.mp4' },
+    gaming: { url: './assets/gaming-def.webm', name: 'gaming.webm' },
+    chill: { url: './assets/chill-ghi.mov', name: 'chill.mov' },
+  });
   assert.equal(isProtectedDefaultVideoId('video-gaming-2', promoted), true);
   assert.equal(isProtectedDefaultVideoId('video-chill-3', promoted), true);
   assert.equal(isProtectedDefaultVideoId('temp-video-working-99', promoted), false);
@@ -1100,8 +1137,25 @@ test('animated search bar placeholder formats Hi Boss prefix and cycles per-mode
     { id: 'game-steam', name: 'Steam', url: 'https://store.steampowered.com', glyph: 'gamepad', accent: '#38bdf8' },
   ]);
 
+  const prunedWorkingExtra = pruneRemovedDefaultShortcuts([
+    { id: 'work-ai-ppt', name: 'AI PPT', url: '', glyph: 'presentation', accent: '#a78bfa' },
+    { id: 'work-i-am-neo', name: 'I am Neo', url: '', glyph: 'graduation', accent: '#e2e8f0' },
+    { id: 'work-github', name: 'GitHub', url: 'https://github.com', glyph: 'code', accent: '#cbd5e1' },
+  ]);
+
+  const { DEFAULT_SHORTCUTS_BY_MODE } = await import('../data/defaults');
+  assert.equal(
+    DEFAULT_SHORTCUTS_BY_MODE.working.some(
+      (s) => s.id === 'work-ai-ppt' || s.id === 'work-i-am-neo',
+    ),
+    false,
+  );
   assert.deepEqual(
     prunedWorking.map((s) => s.id),
+    ['work-github'],
+  );
+  assert.deepEqual(
+    prunedWorkingExtra.map((s) => s.id),
     ['work-github'],
   );
   assert.deepEqual(
@@ -1118,6 +1172,7 @@ test('recently visited sites track up to 11 per mode independently while clipboa
     createEmptyRecentSitesByMode,
     recordClipboardText,
     recordRecentSite,
+    shouldAutoImportClipboardText,
   } = await import('./quickHistory');
 
   assert.equal(MAX_RECENT_SITES, 11);
@@ -1169,9 +1224,23 @@ test('recently visited sites track up to 11 per mode independently while clipboa
   assert.equal(clips[0].text, 'First copied snippet');
   assert.equal(clips[1].text, 'Second copied snippet');
   assert.deepEqual(clearClipboardHistory(), []);
+
+  // Cleared clipboard text stays suppressed on panel reopen/focus until brand-new text is copied
+  assert.equal(
+    shouldAutoImportClipboardText('First copied snippet', ['First copied snippet']),
+    false,
+  );
+  assert.equal(
+    shouldAutoImportClipboardText('  First copied snippet  ', ['First copied snippet']),
+    false,
+  );
+  assert.equal(
+    shouldAutoImportClipboardText('Brand new copied text', ['First copied snippet']),
+    true,
+  );
 });
 
-test('shadow mode resolves DuckDuckGo routing and enforces strict MV3 Incognito window rules', async () => {
+test('shadow mode resolves Google Incognito routing and enforces strict MV3 Incognito window rules', async () => {
   const {
     SHADOW_MODE_ENGINE_ID,
     resolveActiveSearchEngine,
@@ -1194,7 +1263,7 @@ test('shadow mode resolves DuckDuckGo routing and enforces strict MV3 Incognito 
   const queryAction = resolveSearchAction('privacy test', resolved.engine.searchUrlTemplate);
   assert.deepEqual(queryAction, {
     kind: 'search',
-    targetUrl: 'https://duckduckgo.com/?q=privacy%20test',
+    targetUrl: 'https://www.google.com/search?q=privacy%20test',
   });
 
   const directUrlAction = resolveSearchAction('example.com', resolved.engine.searchUrlTemplate);
@@ -1236,7 +1305,9 @@ test('shadow mode resolves DuckDuckGo routing and enforces strict MV3 Incognito 
       message: ALLOW_INCOGNITO_GUIDANCE,
     });
     assert.ok(ALLOW_INCOGNITO_GUIDANCE.includes('Allow in Incognito'));
-    assert.ok(ALLOW_INCOGNITO_GUIDANCE.includes('chrome://extensions → Nocturne → Details'));
+    assert.ok(
+      ALLOW_INCOGNITO_GUIDANCE.includes('chrome://extensions → Mochi-Custom Browser Interface → Details'),
+    );
 
     // 3. Incognito permission ENABLED: calls chrome.windows.create({ url, incognito: true, focused: true })
     const createPayloads: Array<{ url: string; incognito: boolean; focused?: boolean }> = [];
@@ -1258,7 +1329,7 @@ test('shadow mode resolves DuckDuckGo routing and enforces strict MV3 Incognito 
     assert.equal(await checkShadowIncognitoStatus(), 'allowed');
     const allowedResult = await navigateToShadowUrl(queryAction.targetUrl);
     assert.equal(createPayloads.length, 1);
-    assert.equal(createPayloads[0].url, 'https://duckduckgo.com/?q=privacy%20test');
+    assert.equal(createPayloads[0].url, 'https://www.google.com/search?q=privacy%20test');
     assert.equal(createPayloads[0].incognito, true);
     assert.deepEqual(allowedResult, {
       ok: true,
@@ -1402,6 +1473,8 @@ test('Chrome Extension MV3 bridge cycles modes, creates shortcuts from active ta
   const manifestPath = path.resolve(process.cwd(), 'public/manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
     manifest_version: number;
+    name?: string;
+    short_name?: string;
     incognito?: string;
     chrome_url_overrides?: { newtab?: string };
     action?: { default_popup?: string };
@@ -1414,12 +1487,15 @@ test('Chrome Extension MV3 bridge cycles modes, creates shortcuts from active ta
   };
 
   assert.equal(manifest.manifest_version, 3);
+  assert.equal(manifest.name, 'Mochi-Custom Browser Interface');
+  assert.equal(manifest.short_name, 'Mochi');
   assert.equal(manifest.incognito, 'split');
   assert.equal(manifest.chrome_url_overrides?.newtab, 'index.html');
   assert.equal(manifest.action?.default_popup, 'popup.html');
   assert.equal(manifest.background?.service_worker, 'background.js');
   assert.equal(manifest.background?.type, 'module');
   assert.ok(manifest.commands && 'cycle-workspace-mode' in manifest.commands);
+  assert.ok(manifest.commands && 'open-mochi-tab' in manifest.commands);
   assert.ok(manifest.permissions?.includes('storage'));
   assert.ok(manifest.permissions?.includes('bookmarks'));
   assert.ok(manifest.permissions?.includes('contextMenus'));

@@ -127,14 +127,17 @@ function NocturnePopup() {
         <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="./icons/icon-32.png"
-            alt="Nocturne"
+            alt="Mochi-Custom Browser Interface"
             className="h-6 w-6 rounded-md ring-1 ring-white/15 shrink-0"
           />
           <div className="min-w-0">
-            <h1 className="text-[13px] font-bold tracking-[0.01em] text-white leading-tight truncate">
-              Nocturne
+            <h1
+              title="Mochi-Custom Browser Interface"
+              className="text-[13px] font-bold tracking-[0.01em] text-white leading-tight truncate"
+            >
+              Mochi
             </h1>
-            <p className="text-[11px] text-slate-400 leading-tight">
+            <p className="text-[11px] text-slate-400 leading-tight truncate">
               {modeThemes[activeMode].label} workspace
             </p>
           </div>

@@ -34,7 +34,7 @@ interface SearchQuickUtilityBarProps {
   clipboardHistory: ClipboardEntry[];
   onVisitSite: (site: { title: string; url: string }) => void;
   onClearRecentSites: () => void;
-  onSaveClipboardText: (text: string) => void;
+  onSaveClipboardText: (text: string, options?: { manual?: boolean }) => void;
   onClearClipboardHistory: () => void;
 }
 
@@ -183,7 +183,7 @@ export function SearchQuickUtilityBar({
       if (typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
         const text = await navigator.clipboard.readText();
         if (text && text.trim().length > 0) {
-          onSaveClipboardText(text);
+          onSaveClipboardText(text, { manual: notifyOnDenied });
           setPasteHint(null);
           return;
         }

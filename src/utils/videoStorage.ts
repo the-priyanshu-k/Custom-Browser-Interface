@@ -1,3 +1,4 @@
+import { BUNDLED_MODE_VIDEOS } from '../data/bundledVideos';
 import type { BackgroundSettings, SavedModeVideo, WorkspaceMode } from '../types/dashboard';
 
 const VIDEO_DB_NAME = 'nocturne_media_db';
@@ -140,6 +141,12 @@ export function resolveSavedModeVideos(
         customImageUrl: currentBg.customImageUrl,
         customImageName: currentBg.customImageUrl ? undefined : `${mode[0].toUpperCase()}${mode.slice(1)} wallpaper`,
       };
+    } else {
+      const bundled = BUNDLED_MODE_VIDEOS[mode];
+      result[mode] = {
+        customVideoUrl: bundled.url,
+        customVideoName: bundled.name,
+      };
     }
   }
   return result;
@@ -177,11 +184,12 @@ export function resolveBackgroundAfterRemovingUpload(
   if (modeDefault && hasSavedModeMedia(modeDefault)) {
     return buildBackgroundPatchFromSavedModeMedia(modeDefault);
   }
+  const bundled = BUNDLED_MODE_VIDEOS[activeMode];
   return {
-    mode: 'live',
+    mode: 'video',
     customVideoId: undefined,
-    customVideoUrl: undefined,
-    customVideoName: undefined,
+    customVideoUrl: bundled.url,
+    customVideoName: bundled.name,
     customImageDataUrl: undefined,
     customImageUrl: undefined,
   };

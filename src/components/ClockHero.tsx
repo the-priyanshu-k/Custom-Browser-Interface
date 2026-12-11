@@ -539,7 +539,10 @@ export function ClockHero({
             </time>
             <span
               className="font-display text-lg font-medium tracking-[0.06em] sm:text-xl md:text-2xl"
-              style={{ color: theme.accentHex }}
+              style={{
+                color: theme.accentHex,
+                textShadow: darkTextHalo,
+              }}
             >
               {clock.period}
             </span>

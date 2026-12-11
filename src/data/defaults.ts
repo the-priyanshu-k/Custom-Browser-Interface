@@ -1,46 +1,15 @@
-import wallpaperAuroraPeaks from '../assets/images/wallpaper_aurora_peaks_1796787579125.jpg';
-import wallpaperLunarHorizon from '../assets/images/wallpaper_lunar_horizon_1796787577449.jpg';
-import wallpaperMidnightSkyline from '../assets/images/wallpaper_midnight_skyline_1796787577169.jpg';
-import wallpaperRainObservatory from '../assets/images/wallpaper_rain_observatory_1796787579147.jpg';
 import type {
   BackgroundSettings,
   BookmarkItem,
   DashboardSettings,
   ModeThemeMeta,
   ShortcutItem,
-  WallpaperPreset,
   WorkspaceMode,
 } from '../types/dashboard';
 import { BASE_MODE_THEMES } from '../utils/modeTheme';
 import { createDefaultInterfaceLayoutsByMode } from '../utils/layoutCustomization';
 import { createDefaultWidgetsByMode } from '../utils/widgets';
-
-export const BUILT_IN_WALLPAPERS: WallpaperPreset[] = [
-  {
-    id: 'midnight-skyline',
-    name: 'Midnight Skyline',
-    subtitle: 'Comets over city lights',
-    src: wallpaperMidnightSkyline,
-  },
-  {
-    id: 'lunar-horizon',
-    name: 'Lunar Horizon',
-    subtitle: 'Calm obsidian seascape',
-    src: wallpaperLunarHorizon,
-  },
-  {
-    id: 'rain-observatory',
-    name: 'Rain Observatory',
-    subtitle: 'After-rain rooftop mist',
-    src: wallpaperRainObservatory,
-  },
-  {
-    id: 'aurora-peaks',
-    name: 'Aurora Peaks',
-    subtitle: 'Glacial alpine night',
-    src: wallpaperAuroraPeaks,
-  },
-];
+import { BUNDLED_MODE_VIDEOS, getBundledSavedModeVideos } from './bundledVideos';
 
 export const MODE_ORDER: WorkspaceMode[] = ['working', 'gaming', 'chill'];
 
@@ -54,20 +23,6 @@ export const DEFAULT_SHORTCUTS_BY_MODE: Record<WorkspaceMode, ShortcutItem[]> = 
       url: 'https://chatgpt.com',
       glyph: 'sparkles',
       accent: '#38bdf8',
-    },
-    {
-      id: 'work-ai-ppt',
-      name: 'AI PPT',
-      url: '',
-      glyph: 'presentation',
-      accent: '#a78bfa',
-    },
-    {
-      id: 'work-i-am-neo',
-      name: 'I am Neo',
-      url: '',
-      glyph: 'graduation',
-      accent: '#e2e8f0',
     },
     {
       id: 'work-gmail',
@@ -240,31 +195,22 @@ export const DEFAULT_BOOKMARKS_BY_MODE: Record<WorkspaceMode, BookmarkItem[]> = 
   ],
 };
 
-export const DEFAULT_BACKGROUNDS_BY_MODE: Record<WorkspaceMode, BackgroundSettings> = {
-  working: {
-    mode: 'live',
-    liveSceneId: 'evening-tree',
-    presetId: 'midnight-skyline',
+function createDefaultBackgroundForMode(mode: WorkspaceMode): BackgroundSettings {
+  const bundledVideo = BUNDLED_MODE_VIDEOS[mode];
+  return {
+    mode: 'video',
+    customVideoUrl: bundledVideo.url,
+    customVideoName: bundledVideo.name,
     brightness: 100,
     blur: 0,
     overlayOpacity: 14,
-  },
-  gaming: {
-    mode: 'preset',
-    liveSceneId: 'gaming-arena',
-    presetId: 'aurora-peaks',
-    brightness: 92,
-    blur: 0,
-    overlayOpacity: 24,
-  },
-  chill: {
-    mode: 'preset',
-    liveSceneId: 'chill-lofi',
-    presetId: 'lunar-horizon',
-    brightness: 92,
-    blur: 0,
-    overlayOpacity: 24,
-  },
+  };
+}
+
+export const DEFAULT_BACKGROUNDS_BY_MODE: Record<WorkspaceMode, BackgroundSettings> = {
+  working: createDefaultBackgroundForMode('working'),
+  gaming: createDefaultBackgroundForMode('gaming'),
+  chill: createDefaultBackgroundForMode('chill'),
 };
 
 export const DEFAULT_SETTINGS: DashboardSettings = {
@@ -279,11 +225,11 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
   showRecentSites: true,
   showClipboardHistory: true,
   showSeconds: true,
-  clockStyle: 'flip-glass',
+  clockStyle: 'classic-minimal',
   focusMode: false,
   temperatureUnit: 'C',
   backgroundsByMode: DEFAULT_BACKGROUNDS_BY_MODE,
-  savedModeVideos: {},
+  savedModeVideos: getBundledSavedModeVideos(),
   modeThemeColors: {},
   clockColorsByMode: {},
   weatherLocation: null,

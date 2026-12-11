@@ -10,7 +10,6 @@ export const BASE_MODE_THEMES: Record<WorkspaceMode, ModeThemeMeta> = {
     accentGlowRgba: 'rgba(34, 34, 38, 0.44)',
     accentSoftBg: 'rgba(34, 34, 38, 0.28)',
     accentBorder: 'rgba(255, 255, 255, 0.26)',
-    defaultPresetId: 'midnight-skyline',
   },
   gaming: {
     id: 'gaming',
@@ -21,7 +20,6 @@ export const BASE_MODE_THEMES: Record<WorkspaceMode, ModeThemeMeta> = {
     accentGlowRgba: 'rgba(239, 68, 68, 0.28)',
     accentSoftBg: 'rgba(239, 68, 68, 0.16)',
     accentBorder: 'rgba(248, 113, 113, 0.45)',
-    defaultPresetId: 'aurora-peaks',
   },
   chill: {
     id: 'chill',
@@ -32,7 +30,6 @@ export const BASE_MODE_THEMES: Record<WorkspaceMode, ModeThemeMeta> = {
     accentGlowRgba: 'rgba(96, 165, 250, 0.24)',
     accentSoftBg: 'rgba(96, 165, 250, 0.14)',
     accentBorder: 'rgba(147, 197, 253, 0.38)',
-    defaultPresetId: 'lunar-horizon',
   },
 };
 

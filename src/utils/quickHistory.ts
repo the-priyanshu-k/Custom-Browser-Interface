@@ -142,6 +142,62 @@ export function clearClipboardHistory(): ClipboardEntry[] {
   return [];
 }
 
+const CLEARED_CLIPBOARD_STORAGE_KEY = 'nocturne_cleared_clipboard_v1';
+
+export function normalizeClipboardKey(rawText: string): string {
+  return rawText.slice(0, MAX_CLIPBOARD_TEXT_LENGTH).trim();
+}
+
+export function shouldAutoImportClipboardText(
+  rawText: string,
+  clearedTexts: readonly string[],
+): boolean {
+  if (typeof rawText !== 'string') return false;
+  const key = normalizeClipboardKey(rawText);
+  if (!key) return false;
+  if (clearedTexts.length === 0) return true;
+  return !clearedTexts.includes(key);
+}
+
+export function readClearedClipboardTexts(): string[] {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  try {
+    const raw = window.localStorage.getItem(CLEARED_CLIPBOARD_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string' && item.length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeClearedClipboardTexts(texts: readonly string[]): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const unique = Array.from(
+      new Set(texts.map((t) => normalizeClipboardKey(t)).filter(Boolean)),
+    ).slice(0, MAX_CLIPBOARD_ENTRIES + 2);
+    if (unique.length === 0) {
+      window.localStorage.removeItem(CLEARED_CLIPBOARD_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(CLEARED_CLIPBOARD_STORAGE_KEY, JSON.stringify(unique));
+    }
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function clearSuppressedClipboardTexts(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(CLEARED_CLIPBOARD_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function sanitizeClipboardHistory(raw: unknown): ClipboardEntry[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();

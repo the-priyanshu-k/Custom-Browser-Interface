@@ -15,6 +15,7 @@ import { SettingsDrawer, type SettingsView } from './components/SettingsDrawer';
 import { ShortcutModal } from './components/ShortcutModal';
 import { ShortcutsPopout } from './components/ShortcutsPopout';
 import { WidgetsCanvas } from './components/WidgetsCanvas';
+import { getBundledSavedModeVideos } from './data/bundledVideos';
 import {
   DEFAULT_BACKGROUNDS_BY_MODE,
   DEFAULT_BOOKMARKS_BY_MODE,
@@ -56,9 +57,13 @@ import {
 import {
   clearClipboardHistory,
   clearModeRecentSites,
+  clearSuppressedClipboardTexts,
   createEmptyRecentSitesByMode,
+  readClearedClipboardTexts,
   recordClipboardText,
   recordRecentSite,
+  shouldAutoImportClipboardText,
+  writeClearedClipboardTexts,
 } from './utils/quickHistory';
 import {
   createShortcutItem,
@@ -168,8 +173,9 @@ export default function App() {
         const nextSaved = { ...loaded.settings.savedModeVideos, ...recovered };
         const nextBackgrounds = { ...loaded.settings.backgroundsByMode };
 
+        const bundledDefaults = getBundledSavedModeVideos();
         for (const deadMode of deadModes) {
-          delete nextSaved[deadMode];
+          nextSaved[deadMode] = bundledDefaults[deadMode];
           if (nextBackgrounds[deadMode].customVideoId) {
             nextBackgrounds[deadMode] = {
               ...DEFAULT_BACKGROUNDS_BY_MODE[deadMode],
@@ -182,9 +188,9 @@ export default function App() {
           const currentBg = nextBackgrounds[mode];
           if (
             entry &&
-            (currentBg.mode === 'live' ||
-              currentBg.mode === 'preset' ||
-              (currentBg.mode === 'video' && currentBg.customVideoId !== entry.customVideoId))
+            currentBg.mode === 'video' &&
+            currentBg.customVideoId &&
+            currentBg.customVideoId !== entry.customVideoId
           ) {
             nextBackgrounds[mode] = {
               ...currentBg,
@@ -631,22 +637,58 @@ export default function App() {
     }));
   }, []);
 
-  const handleSaveClipboardText = useCallback((text: string) => {
-    setState((prev) => {
-      const next = recordClipboardText(prev.clipboardHistory, text);
-      if (next === prev.clipboardHistory) return prev;
-      return {
-        ...prev,
-        clipboardHistory: next,
-      };
-    });
-  }, []);
+  const handleSaveClipboardText = useCallback(
+    (text: string, options?: { manual?: boolean }) => {
+      const isManual = options?.manual ?? false;
+      if (!isManual) {
+        const suppressed = readClearedClipboardTexts();
+        if (!shouldAutoImportClipboardText(text, suppressed)) {
+          return;
+        }
+      }
+      clearSuppressedClipboardTexts();
+      setState((prev) => {
+        const next = recordClipboardText(prev.clipboardHistory, text);
+        if (next === prev.clipboardHistory) return prev;
+        return {
+          ...prev,
+          clipboardHistory: next,
+        };
+      });
+    },
+    [],
+  );
 
   const handleClearClipboardHistory = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      clipboardHistory: clearClipboardHistory(),
-    }));
+    setState((prev) => {
+      const existingSuppressed = readClearedClipboardTexts();
+      const clearedTexts = [
+        ...existingSuppressed,
+        ...prev.clipboardHistory.map((entry) => entry.text),
+      ];
+      writeClearedClipboardTexts(clearedTexts);
+
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
+        void navigator.clipboard
+          .readText()
+          .then((currentSystemText) => {
+            if (currentSystemText && currentSystemText.trim().length > 0) {
+              writeClearedClipboardTexts([
+                ...readClearedClipboardTexts(),
+                currentSystemText,
+              ]);
+            }
+          })
+          .catch(() => {
+            // Clipboard read not permitted; history entries are already suppressed
+          });
+      }
+
+      return {
+        ...prev,
+        clipboardHistory: clearClipboardHistory(),
+      };
+    });
   }, []);
 
   // Capture copied, cut, and pasted text globally into shared cross-mode Clipboard history
@@ -670,14 +712,14 @@ export default function App() {
       const fromEvent = event.clipboardData?.getData('text/plain') ?? '';
       const text = fromEvent.trim() ? fromEvent : readSelectedText();
       if (text.trim().length > 0) {
-        handleSaveClipboardText(text);
+        handleSaveClipboardText(text, { manual: true });
       }
     };
 
     const handlePaste = (event: ClipboardEvent) => {
       const text = event.clipboardData?.getData('text/plain') ?? '';
       if (text.trim().length > 0) {
-        handleSaveClipboardText(text);
+        handleSaveClipboardText(text, { manual: true });
       }
     };
 
@@ -687,7 +729,7 @@ export default function App() {
         .readText()
         .then((text) => {
           if (text && text.trim().length > 0) {
-            handleSaveClipboardText(text);
+            handleSaveClipboardText(text, { manual: false });
           }
         })
         .catch(() => {

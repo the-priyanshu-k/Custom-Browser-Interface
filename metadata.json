@@ -1,5 +1,5 @@
 {
-  "name": "Nocturne — Custom Chrome New Tab",
+  "name": "Mochi-Custom Browser Interface",
   "description": "A minimal midnight-blue personal OS dashboard and Manifest V3 Chrome New Tab extension with live clock, Google search, customizable shortcuts, Open-Meteo weather, bookmarks, and wallpaper studio.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

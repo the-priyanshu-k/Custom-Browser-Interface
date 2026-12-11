@@ -570,7 +570,19 @@ export function SearchBar({
           >
             <span className="flex min-w-0 items-center gap-2">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/[0.08]">
-                <Search className="h-3.5 w-3.5 text-white/90" aria-hidden="true" />
+                <SearchEngineIcon
+                  engine={{
+                    id:
+                      detectedBrowser.browserName === 'Chrome'
+                        ? 'chrome'
+                        : detectedBrowser.browserName === 'Safari'
+                          ? 'safari'
+                          : detectedBrowser.engineId,
+                    name: detectedBrowser.browserName,
+                    accentHex: activeEngine.accentHex,
+                  }}
+                  size={16}
+                />
               </span>
               <span className="flex min-w-0 items-baseline gap-1.5 truncate text-xs">
                 <span className="truncate font-medium text-white">
@@ -653,7 +665,7 @@ export function SearchBar({
                     }
                   >
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/[0.06]">
-                      <SearchEngineIcon engine={engine} size={15} />
+                      <SearchEngineIcon engine={engine} size={16} />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-xs font-medium">
                       {engine.name}

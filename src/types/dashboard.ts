@@ -37,15 +37,6 @@ export interface BookmarkItem {
   fromChrome?: boolean;
 }
 
-export type LiveSceneId = 'evening-tree' | 'gaming-arena' | 'chill-lofi';
-
-export interface WallpaperPreset {
-  id: string;
-  name: string;
-  subtitle: string;
-  src: string;
-}
-
 export interface SavedModeVideo {
   customVideoId?: string;
   customVideoUrl?: string;
@@ -56,9 +47,7 @@ export interface SavedModeVideo {
 }
 
 export interface BackgroundSettings {
-  mode: 'live' | 'preset' | 'custom' | 'video';
-  liveSceneId?: LiveSceneId;
-  presetId: string;
+  mode: 'video' | 'custom';
   customImageDataUrl?: string;
   customImageUrl?: string;
   customVideoId?: string;
@@ -100,7 +89,6 @@ export interface ModeThemeMeta {
   accentGlowRgba: string;
   accentSoftBg: string;
   accentBorder: string;
-  defaultPresetId: string;
 }
 
 export interface CustomSearchEngine {

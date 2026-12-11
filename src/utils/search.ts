@@ -130,7 +130,7 @@ export type ShadowLaunchResult =
 export type ShadowIncognitoStatus = 'allowed' | 'disabled' | 'unavailable';
 
 export const ALLOW_INCOGNITO_GUIDANCE =
-  'Enable "Allow in Incognito" in chrome://extensions → Nocturne → Details to open Shadow Mode searches directly in an Incognito window.';
+  'Enable "Allow in Incognito" in chrome://extensions → Mochi-Custom Browser Interface → Details to open Shadow Mode searches directly in an Incognito window.';
 
 interface ChromeCreatedWindow {
   id?: number;
@@ -253,7 +253,7 @@ export async function navigateToShadowUrl(targetUrl: string): Promise<ShadowLaun
     return {
       ok: false,
       reason: 'extension-unavailable',
-      message: `Shadow Mode Incognito requires the installed Nocturne Chrome Extension. ${ALLOW_INCOGNITO_GUIDANCE}`,
+      message: `Shadow Mode Incognito requires the installed Mochi-Custom Browser Interface Chrome Extension. ${ALLOW_INCOGNITO_GUIDANCE}`,
     };
   }
 
